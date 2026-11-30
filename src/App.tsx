@@ -3,11 +3,24 @@ import { fmtData, hoje as hojeFn } from './domain/datas';
 import { Painel } from './features/Painel';
 import { nomeDoUsuario, useAuth } from './auth/Auth';
 import { useStore } from './store/store';
-import { cx, Modal, Select } from './ui/kit';
+import { cx, Modal, ProtecaoErro, Select } from './ui/kit';
 
 // Cada tela é carregada sob demanda: o primeiro carregamento fica leve no celular.
 const carregar = <K extends string>(imp: () => Promise<Record<K, React.ComponentType<{ hoje: string }>>>, nome: K) =>
-  lazy(() => imp().then((m) => ({ default: m[nome] })));
+  lazy(() => imp().then((m) => ({ default: m[nome] })).catch(recarregarAposAtualizacao));
+
+/**
+ * Se o app ficou aberto enquanto uma versão nova foi publicada, os arquivos antigos das telas
+ * deixam de existir. Em vez de quebrar, recarrega a página uma vez para pegar a versão nova.
+ */
+function recarregarAposAtualizacao(e: unknown): never {
+  const k = 'mrpasto-recarregou';
+  if (!sessionStorage.getItem(k)) {
+    sessionStorage.setItem(k, '1');
+    location.reload();
+  }
+  throw e;
+}
 const Lotes = carregar(() => import('./features/Lotes'), 'Lotes');
 const Animais = carregar(() => import('./features/Animais'), 'Animais');
 const Manejo = carregar(() => import('./features/Manejo'), 'Manejo');
@@ -18,8 +31,8 @@ const Misturador = carregar(() => import('./features/Misturador'), 'Misturador')
 const Estoque = carregar(() => import('./features/Estoque'), 'Estoque');
 const Planejamento = carregar(() => import('./features/Planejamento'), 'Planejamento');
 const Simulador = carregar(() => import('./features/Simulador'), 'Simulador');
-const Acesso = lazy(() => import('./features/Acesso').then((m) => ({ default: m.Acesso })));
-const DadosTab = lazy(() => import('./features/DadosTab').then((m) => ({ default: m.DadosTab })));
+const Acesso = lazy(() => import('./features/Acesso').then((m) => ({ default: m.Acesso })).catch(recarregarAposAtualizacao));
+const DadosTab = lazy(() => import('./features/DadosTab').then((m) => ({ default: m.DadosTab })).catch(recarregarAposAtualizacao));
 
 export type Aba = 'painel' | 'lotes' | 'animais' | 'manejo' | 'pastos' | 'cocho' | 'misturas' | 'misturador' | 'estoque' | 'planejamento' | 'simulador' | 'dados' | 'acesso';
 
@@ -118,6 +131,7 @@ export default function App() {
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-5">
+          <ProtecaoErro chave={aba}>
           <Suspense fallback={<div className="py-20 text-center text-sm text-stone-400">Carregando…</div>}>
             {aba === 'painel' && <Painel hoje={hoje} irPara={setAba} />}
             {aba === 'lotes' && <Lotes hoje={hoje} />}
@@ -133,6 +147,7 @@ export default function App() {
             {aba === 'dados' && <DadosTab />}
             {aba === 'acesso' && <Acesso />}
           </Suspense>
+          </ProtecaoErro>
         </main>
       </div>
 

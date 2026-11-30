@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
+import { Component, useEffect, useState, type ErrorInfo, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
 
@@ -181,4 +181,26 @@ export function ConfirmHost() {
       <p className="text-sm text-stone-700">{pedido?.msg}</p>
     </Modal>
   );
+}
+
+/* ---------- Proteção contra tela em branco ----------
+ * Um erro numa tela mostra uma mensagem com "Recarregar" em vez de apagar o app inteiro. */
+export class ProtecaoErro extends Component<{ children: ReactNode; chave?: string }, { erro: Error | null; chave?: string }> {
+  state: { erro: Error | null; chave?: string } = { erro: null, chave: this.props.chave };
+  static getDerivedStateFromError(erro: Error) { return { erro }; }
+  static getDerivedStateFromProps(p: { chave?: string }, s: { erro: Error | null; chave?: string }) {
+    return p.chave !== s.chave ? { erro: null, chave: p.chave } : null; // trocar de aba limpa o erro
+  }
+  componentDidCatch(erro: Error, info: ErrorInfo) { console.error('Mr. Pasto:', erro, info.componentStack); }
+  render() {
+    if (!this.state.erro) return this.props.children;
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
+        <div className="mb-1 font-semibold">Esta tela não abriu.</div>
+        <p className="mb-3">Normalmente é porque saiu uma versão nova do app enquanto ele estava aberto. Recarregar resolve.</p>
+        <Button onClick={() => location.reload()}>Recarregar</Button>
+        <details className="mt-3 text-xs text-amber-800"><summary className="cursor-pointer">Detalhe técnico</summary><pre className="mt-1 whitespace-pre-wrap">{String(this.state.erro?.message ?? this.state.erro)}</pre></details>
+      </div>
+    );
+  }
 }
