@@ -316,6 +316,11 @@ export function StoreProvider({ children, repo = repositorioLocal, remoto }: { c
         n.pesagensAnimais = d.pesagensAnimais.filter((x) => x.animalId !== id);
       }
       if (c === 'itensEstoque') n.movEstoque = d.movEstoque.filter((x) => x.itemId !== id);
+      // O item de estoque continua (com o extrato), só deixa de estar ligado ao alimento/produto excluído.
+      if (c === 'alimentos' && d.itensEstoque.some((x) => x.alimentoId === id))
+        n.itensEstoque = d.itensEstoque.map((x) => (x.alimentoId === id ? { ...x, alimentoId: undefined } : x));
+      if (c === 'suplementos' && d.itensEstoque.some((x) => x.suplementoId === id))
+        n.itensEstoque = d.itensEstoque.map((x) => (x.suplementoId === id ? { ...x, suplementoId: undefined } : x));
       if (c === 'fornecimentos' || c === 'batidas') {
         const tipo = c === 'fornecimentos' ? 'fornecimento' : 'batida';
         n.movEstoque = d.movEstoque.filter((x) => !(x.origem?.tipo === tipo && x.origem.id === id));

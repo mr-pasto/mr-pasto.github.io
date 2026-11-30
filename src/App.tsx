@@ -4,6 +4,7 @@ import { Painel } from './features/Painel';
 import { nomeDoUsuario, useAuth } from './auth/Auth';
 import { useStore } from './store/store';
 import { cx, Modal, ProtecaoErro, Select } from './ui/kit';
+import { ICONES } from './ui/icones';
 
 // Cada tela é carregada sob demanda: o primeiro carregamento fica leve no celular.
 const carregar = <K extends string>(imp: () => Promise<Record<K, React.ComponentType<{ hoje: string }>>>, nome: K) =>
@@ -37,20 +38,20 @@ const DadosTab = lazy(() => import('./features/DadosTab').then((m) => ({ default
 export type Aba = 'painel' | 'lotes' | 'animais' | 'manejo' | 'pastos' | 'cocho' | 'misturas' | 'misturador' | 'estoque' | 'planejamento' | 'simulador' | 'dados' | 'acesso';
 
 /** `celular: true` = aparece na barra inferior; as demais ficam no menu "Mais". */
-const ABAS: { id: Aba; nome: string; icone: string; grupo: string; celular?: boolean }[] = [
-  { id: 'painel', nome: 'Painel zootécnico', icone: '◉', grupo: 'Visão geral', celular: true },
-  { id: 'lotes', nome: 'Lotes', icone: '🐂', grupo: 'Rebanho', celular: true },
-  { id: 'animais', nome: 'Gestão individual', icone: '🏷', grupo: 'Rebanho' },
-  { id: 'manejo', nome: 'Manejo e curral', icone: '⇄', grupo: 'Rebanho' },
-  { id: 'pastos', nome: 'Pastos', icone: '🌾', grupo: 'Pastagem', celular: true },
-  { id: 'cocho', nome: 'Salga', icone: '🧂', grupo: 'Pastagem', celular: true },
-  { id: 'misturas', nome: 'Misturas e alimentos', icone: '⚗', grupo: 'Nutrição' },
-  { id: 'misturador', nome: 'Misturador', icone: '⚖', grupo: 'Nutrição' },
-  { id: 'estoque', nome: 'Estoque', icone: '📦', grupo: 'Nutrição' },
-  { id: 'planejamento', nome: 'Calendário e planejamento', icone: '📅', grupo: 'Planejamento' },
-  { id: 'simulador', nome: 'Simulador', icone: '＄', grupo: 'Planejamento' },
-  { id: 'dados', nome: 'Ajustes e backup', icone: '⚙', grupo: 'Fazenda' },
-  { id: 'acesso', nome: 'Acesso: fazendas e pessoas', icone: '🔑', grupo: 'Fazenda' },
+const ABAS: { id: Aba; nome: string; icone: React.ComponentType<{ className?: string; strokeWidth?: number }>; grupo: string; celular?: boolean }[] = [
+  { id: 'painel', nome: 'Painel zootécnico', icone: ICONES.painel, grupo: 'Visão geral', celular: true },
+  { id: 'lotes', nome: 'Lotes', icone: ICONES.lotes, grupo: 'Rebanho', celular: true },
+  { id: 'animais', nome: 'Gestão individual', icone: ICONES.animais, grupo: 'Rebanho' },
+  { id: 'manejo', nome: 'Manejo e curral', icone: ICONES.manejo, grupo: 'Rebanho' },
+  { id: 'pastos', nome: 'Pastos', icone: ICONES.pastos, grupo: 'Pastagem', celular: true },
+  { id: 'cocho', nome: 'Salga', icone: ICONES.cocho, grupo: 'Pastagem', celular: true },
+  { id: 'misturas', nome: 'Misturas e alimentos', icone: ICONES.misturas, grupo: 'Nutrição' },
+  { id: 'misturador', nome: 'Misturador', icone: ICONES.misturador, grupo: 'Nutrição' },
+  { id: 'estoque', nome: 'Estoque', icone: ICONES.estoque, grupo: 'Nutrição' },
+  { id: 'planejamento', nome: 'Calendário e planejamento', icone: ICONES.planejamento, grupo: 'Planejamento' },
+  { id: 'simulador', nome: 'Simulador', icone: ICONES.simulador, grupo: 'Planejamento' },
+  { id: 'dados', nome: 'Ajustes e backup', icone: ICONES.dados, grupo: 'Fazenda' },
+  { id: 'acesso', nome: 'Acesso: fazendas e pessoas', icone: ICONES.acesso, grupo: 'Fazenda' },
 ];
 const curto = (a: (typeof ABAS)[number]) => (a.id === 'painel' ? 'Painel' : a.nome.split(' ')[0]!);
 
@@ -106,7 +107,7 @@ export default function App() {
               {abas.filter((a) => a.grupo === g).map((a) => (
                 <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
                   className={cx('flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-sm transition', aba === a.id ? 'bg-pasto-50 font-semibold text-pasto-800' : 'text-stone-600 hover:bg-stone-50')}>
-                  <span className="w-5 text-center">{a.icone}</span>{a.nome}
+                  <a.icone className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />{a.nome}
                 </button>
               ))}
             </div>
@@ -126,7 +127,7 @@ export default function App() {
               </div>
             </div>
             <h1 className="hidden text-lg font-semibold lg:block">{atual.nome}</h1>
-            <span className="text-sm text-stone-500 lg:hidden">{atual.icone} {curto(atual)}</span>
+            <span className="flex items-center gap-1.5 text-sm text-stone-500 lg:hidden"><atual.icone className="h-4 w-4" strokeWidth={1.8} />{curto(atual)}</span>
           </div>
         </header>
 
@@ -155,12 +156,12 @@ export default function App() {
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white lg:hidden" aria-label="Seções">
         {abas.filter((a) => a.celular).map((a) => (
           <button key={a.id} onClick={() => setAba(a.id)} className={cx('flex flex-col items-center gap-0.5 py-2 text-[11px]', aba === a.id ? 'font-semibold text-pasto-700' : 'text-stone-500')}>
-            <span className="text-base leading-none">{a.icone}</span>
+            <a.icone className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.2 : 1.7} />
             {curto(a)}
           </button>
         ))}
         <button onClick={() => setMais(true)} className={cx('flex flex-col items-center gap-0.5 py-2 text-[11px]', !atual.celular ? 'font-semibold text-pasto-700' : 'text-stone-500')}>
-          <span className="text-base leading-none">☰</span>
+          <ICONES.mais className="h-[22px] w-[22px]" strokeWidth={!atual.celular ? 2.2 : 1.7} />
           Mais
         </button>
       </nav>
@@ -172,7 +173,7 @@ export default function App() {
             <div className="grid grid-cols-2 gap-2">
               {abas.filter((a) => a.grupo === g).map((a) => (
                 <button key={a.id} onClick={() => { setAba(a.id); setMais(false); }} className={cx('flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm', aba === a.id ? 'border-pasto-600 bg-pasto-50 font-semibold text-pasto-800' : 'border-stone-200 text-stone-700')}>
-                  <span>{a.icone}</span>{a.nome}
+                  <a.icone className="h-[18px] w-[18px] shrink-0 text-pasto-700" strokeWidth={1.8} />{a.nome}
                 </button>
               ))}
             </div>

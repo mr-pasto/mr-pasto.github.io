@@ -1,3 +1,4 @@
+import { Pencil, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { fmtData } from '../domain/datas';
 import {
@@ -6,7 +7,7 @@ import {
 } from '../domain/nutricao';
 import type { Alimento, CategoriaAlimento, GmdSazonal, LogSuplemento, Nutrientes, Suplemento } from '../domain/types';
 import { novoId, useStore } from '../store/store';
-import { Badge, brl, Button, Card, confirmar, cx, Erro, Field, Input, Modal, num, NumInput, Select, Tabela, Td, validar, Vazio } from '../ui/kit';
+import { Badge, BotaoIcone, brl, Button, Card, confirmar, cx, Erro, Field, Input, Modal, num, NumInput, Select, Tabela, Td, validar, Vazio } from '../ui/kit';
 
 const TIPOS: { id: Suplemento['tipo']; nome: string }[] = [
   { id: 'mineral', nome: 'Mineral' },
@@ -446,7 +447,7 @@ function FichaNutricional({ nutri, editavel, onChange, titulo }: { nutri: Nutrie
 /* ====================== Banco de alimentos ====================== */
 
 function BancoAlimentos({ hoje }: { hoje: string }) {
-  const { dados: d, upsert } = useStore();
+  const { dados: d, upsert, remover } = useStore();
   const [busca, setBusca] = useState('');
   const [cat, setCat] = useState<CategoriaAlimento | ''>('');
   const [pagina, setPagina] = useState(0);
@@ -462,6 +463,13 @@ function BancoAlimentos({ hoje }: { hoje: string }) {
   const paginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
   const pag = Math.min(pagina, paginas - 1);
   const visiveis = filtrados.slice(pag * POR_PAGINA, (pag + 1) * POR_PAGINA);
+
+  const excluirAlimento = async (a: Alimento) => {
+    const usos = misturasQueUsam(a.id, d.suplementos);
+    if (usos.length) return void confirmar(`"${a.nome}" está em ${usos.map((u) => u.nome).join(', ')}. Retire-o dessas misturas antes de excluir.`);
+    const noEstoque = d.itensEstoque.find((i) => i.alimentoId === a.id);
+    if (await confirmar(`Excluir "${a.nome}" do banco de alimentos?${noEstoque ? ` O item de estoque "${noEstoque.nome}" continua, mas deixa de estar ligado a ele.` : ''}`)) remover('alimentos', a.id);
+  };
 
   /** Reajuste em lote: cria uma nova vigência (o histórico de preços é preservado). */
   const reajustar = async () => {
@@ -520,7 +528,12 @@ function BancoAlimentos({ hoje }: { hoje: string }) {
                 <Td>{a.nutrientes.pb ? num(a.nutrientes.pb, 1) : '—'}</Td>
                 <Td>{a.nutrientes.ndt ? num(a.nutrientes.ndt, 1) : '—'}</Td>
                 <Td>{usos.length ? `${usos.length} mistura(s)` : '—'}</Td>
-                <Td><span className="text-xs font-medium text-pasto-700">abrir</span></Td>
+                <Td>
+                  <span className="inline-flex gap-0.5">
+                    <BotaoIcone titulo="Editar alimento e preços" onClick={() => setEditando(a)}><Pencil className="h-4 w-4" /> Editar</BotaoIcone>
+                    <BotaoIcone titulo="Excluir alimento" perigo onClick={() => excluirAlimento(a)}><Trash2 className="h-4 w-4" /></BotaoIcone>
+                  </span>
+                </Td>
               </tr>
             );
           })}
@@ -560,6 +573,7 @@ function ModalAlimento({ alimento, hoje, onClose }: { alimento: Alimento | null;
       [!d.alimentos.some((a) => a.id !== f.id && a.nome.trim().toLowerCase() === f.nome.trim().toLowerCase()), 'Já existe um alimento com esse nome.'],
       [f.precoKgMN > 0, 'Informe o preço-base (R$/kg MN).'],
       [f.msPct > 0 && f.msPct <= 100, 'MS deve estar entre 0 e 100%.'],
+      [f.precos.every((p) => p.precoKgMN > 0), 'Todas as vigências precisam de preço maior que zero.'],
     ]);
     if (e) return setErro(e);
     upsert('alimentos', { ...f, nome: f.nome.trim(), aditivo: f.aditivo?.trim() || undefined });
@@ -595,9 +609,12 @@ function ModalAlimento({ alimento, hoje, onClose }: { alimento: Alimento | null;
         ) : (
           <ul className="mb-2 divide-y divide-stone-100 text-sm">
             {[...f.precos].reverse().map((p) => (
-              <li key={p.data} className="flex justify-between py-1">
+              <li key={p.data} className="flex items-center justify-between py-1">
                 <span>a partir de {fmtData(p.data)}</span>
-                <span className="flex items-center gap-3 tabular-nums">{brl(p.precoKgMN)}<button className="text-xs text-stone-300 hover:text-red-600" onClick={() => set('precos', f.precos.filter((x) => x.data !== p.data))}>excluir</button></span>
+                <span className="flex items-center gap-2 tabular-nums">
+                  R$ <NumInput value={p.precoKgMN} onChange={(v) => set('precos', f.precos.map((x) => (x.data === p.data ? { ...x, precoKgMN: v } : x)))} className="w-28" aria-label={`Preço a partir de ${fmtData(p.data)}`} />
+                  <BotaoIcone titulo="Excluir vigência" perigo onClick={() => set('precos', f.precos.filter((x) => x.data !== p.data))}><Trash2 className="h-4 w-4" /></BotaoIcone>
+                </span>
               </li>
             ))}
           </ul>

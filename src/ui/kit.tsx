@@ -204,3 +204,13 @@ export class ProtecaoErro extends Component<{ children: ReactNode; chave?: strin
     );
   }
 }
+
+/** Botão pequeno de ação em linha (editar, excluir) com ícone. Não propaga o clique para a linha/cartão. */
+export function BotaoIcone({ titulo, perigo, onClick, children }: { titulo: string; perigo?: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" title={titulo} aria-label={titulo} onClick={(e) => { e.stopPropagation(); onClick(); }}
+      className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition', perigo ? 'text-stone-500 hover:bg-red-50 hover:text-red-700' : 'text-stone-600 hover:bg-pasto-50 hover:text-pasto-800')}>
+      {children}
+    </button>
+  );
+}
