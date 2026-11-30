@@ -79,12 +79,16 @@ create table if not exists mrpasto.registros (
 );
 create index if not exists registros_versao_idx on mrpasto.registros(fazenda_id, versao);
 
-do $$ declare t text; begin
-  foreach t in array array['fazendas','pessoas','pessoa_fazendas','sessoes','login_falhas','registro','registros'] loop
-    execute format('alter table mrpasto.%I enable row level security', t);
-    execute format('revoke all on mrpasto.%I from anon, authenticated', t);
-  end loop;
-end $$;
+-- RLS ligado e nenhum acesso direto: o app só usa as funções abaixo
+alter table mrpasto.fazendas        enable row level security;
+alter table mrpasto.pessoas         enable row level security;
+alter table mrpasto.pessoa_fazendas enable row level security;
+alter table mrpasto.sessoes         enable row level security;
+alter table mrpasto.login_falhas    enable row level security;
+alter table mrpasto.registro        enable row level security;
+alter table mrpasto.registros       enable row level security;
+revoke all on mrpasto.fazendas, mrpasto.pessoas, mrpasto.pessoa_fazendas, mrpasto.sessoes,
+              mrpasto.login_falhas, mrpasto.registro, mrpasto.registros from anon, authenticated;
 revoke all on sequence mrpasto.registros_versao from anon, authenticated;
 
 -- ---------- quem é a sessão ----------
