@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../auth/Auth';
 import { ErroAPI, nomePapel, rpc, type Papel } from '../store/remoto';
-import { Badge, Button, Card, cx, Erro, Field, Input, Modal, Select, Tabela, Td, Vazio } from '../ui/kit';
+import { Badge, Button, Card, Carregando, cx, Erro, Field, Input, Modal, Select, Tabela, Td, Vazio } from '../ui/kit';
 
 interface FazendaAdm { id: string; nome: string; ativa: boolean; criada_em: string; n_registros: number; ultima_alteracao: string | null; pessoas: string[] }
 interface PessoaAdm { id: number; nome: string; usuario: string; papel: Exclude<Papel, 'equipe'>; ativa: boolean; fazendas: string[] }
@@ -50,7 +50,7 @@ export function Fazendas() {
     <Card title="Fazendas" action={<Button onClick={() => setEdit('nova')}>+ Cadastrar fazenda</Button>}>
       <p className="mb-3 text-sm text-stone-600">Cada fazenda tem uma <strong>senha da equipe</strong>: quem entra só com ela faz os lançamentos de campo (salga, pesagens, curral, movimentação, estoque e agenda). Trocar essa senha desconecta a equipe na hora.</p>
       <Erro msg={erro} />
-      {lista === null ? <p className="text-sm text-stone-500">Carregando…</p> : lista.length === 0 ? <Vazio>Nenhuma fazenda cadastrada.</Vazio> : (
+      {lista === null ? <Carregando /> : lista.length === 0 ? <Vazio>Nenhuma fazenda cadastrada.</Vazio> : (
         <Tabela cab={['Fazenda', 'Código', 'Pessoas com acesso', 'Registros', 'Última alteração', '']}>
           {lista.map((f) => (
             <tr key={f.id} className={cx(!f.ativa && 'opacity-60')}>
@@ -116,7 +116,7 @@ function Pessoas() {
         <p><strong>Capataz</strong>: só as fazendas marcadas; lançamentos de campo.</p>
       </div>
       <Erro msg={erro} />
-      {pessoas === null ? <p className="text-sm text-stone-500">Carregando…</p> : pessoas.length === 0 ? <Vazio>Nenhuma pessoa cadastrada.</Vazio> : (
+      {pessoas === null ? <Carregando /> : pessoas.length === 0 ? <Vazio>Nenhuma pessoa cadastrada.</Vazio> : (
         <Tabela cab={['Nome', 'Usuário', 'Papel', 'Fazendas', '']}>
           {pessoas.map((p) => (
             <tr key={p.id} className={cx(!p.ativa && 'opacity-60')}>
@@ -191,7 +191,7 @@ function Registro() {
   return (
     <Card title="Registro de atividades (cadastros e acessos)">
       <Erro msg={erro} />
-      {eventos === null ? <p className="text-sm text-stone-500">Carregando…</p> : eventos.length === 0 ? <Vazio>Nada registrado ainda.</Vazio> : (
+      {eventos === null ? <Carregando /> : eventos.length === 0 ? <Vazio>Nada registrado ainda.</Vazio> : (
         <ul className="divide-y divide-stone-100 text-sm">
           {eventos.map((e, i) => (
             <li key={i} className="flex justify-between gap-3 py-1.5">

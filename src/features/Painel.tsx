@@ -74,7 +74,7 @@ export function Painel({ hoje, irPara }: { hoje: string; irPara: (a: Aba) => voi
 
   return (
     <div className="space-y-5">
-      <Card title="Painel de monitoramento zootécnico" action={
+      <Card title="Resumo da fazenda" action={
         <div className="flex gap-2">
           {temFiltro && <Button variant="fantasma" onClick={() => setF(SEM_FILTRO)}>Limpar filtros</Button>}
           <Button variant="secundario" onClick={() => setVerFiltros(!verFiltros)}>Filtros{temFiltro ? ' (ativos)' : ''}</Button>
@@ -111,7 +111,7 @@ export function Painel({ hoje, irPara }: { hoje: string; irPara: (a: Aba) => voi
             <Field label="Peso máx. (kg)"><NumInput value={f.pesoMax} onChange={(v) => setF({ ...f, pesoMax: v })} /></Field>
           </div>
         ) : (
-          <p className="text-sm text-stone-500">{temFiltro ? `Mostrando ${dados.lotes.length} lote(s) e ${dados.pastos.length} pasto(s) que atendem aos filtros.` : 'Visão geral da fazenda. Use os filtros para recortar por retiro, pasto, capim, estratégia ou peso.'}</p>
+          <p className="text-sm text-stone-500">{temFiltro ? `Mostrando ${dados.lotes.length} lote(s) e ${dados.pastos.length} pasto(s) que atendem aos filtros.` : 'Use os filtros para ver só um retiro, pasto, capim, estratégia ou faixa de peso.'}</p>
         )}
       </Card>
 

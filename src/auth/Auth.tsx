@@ -107,13 +107,13 @@ function Login({ msg, onEntrar }: { msg: string | null; onEntrar: (s: Sessao) =>
   };
 
   return (
-    <div className="grid min-h-screen place-items-center bg-stone-50 px-4">
-      <form onSubmit={entrar} className="w-full max-w-sm rounded-3xl border border-stone-200 bg-white p-6 shadow-sm" autoComplete="on">
+    <div className="grid min-h-screen place-items-center bg-creme px-4">
+      <form onSubmit={entrar} className="surgir w-full max-w-sm rounded-[28px] border border-stone-200/70 bg-white p-7 shadow-xl shadow-pasto-900/5" autoComplete="on">
         <div className="mb-4 flex items-center gap-3">
           <img src="icone-192.png" alt="" className="h-12 w-12 rounded-2xl" />
           <div>
-            <h1 className="text-xl font-semibold">Mr. Pasto</h1>
-            <p className="text-xs text-stone-500">Gestão de bovinos a pasto</p>
+            <h1 className="text-2xl font-extrabold text-pasto-800">Mr. Pasto</h1>
+            <p className="text-sm text-stone-500">Que bom ter você por aqui!</p>
           </div>
         </div>
         <p className="mb-4 text-sm text-stone-600">

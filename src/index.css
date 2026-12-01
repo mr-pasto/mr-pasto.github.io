@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/nunito';
 
 @theme {
   --color-pasto-50: #f1f7ef;
@@ -9,11 +10,17 @@
   --color-pasto-600: #427635;
   --color-pasto-700: #355e2c;
   --color-pasto-800: #2c4b26;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-pasto-900: #22391e;
+  /* Fundo creme, mais acolhedor que o cinza */
+  --color-creme: #faf7f0;
+  --color-creme-escuro: #f3eee2;
+  --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
+  body { background: var(--color-creme); }
+  ::selection { background: var(--color-pasto-100); }
   input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 }
 
@@ -22,3 +29,8 @@
   body:has(#area-impressao) > #root { display: none !important; }
   #area-impressao { position: static !important; padding: 0 !important; }
 }
+
+/* Entrada suave das telas */
+@keyframes surgir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.surgir { animation: surgir 0.25s ease-out; }
+@media (prefers-reduced-motion: reduce) { .surgir { animation: none; } }

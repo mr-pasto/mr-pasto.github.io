@@ -3,7 +3,7 @@ import { fmtData, hoje as hojeFn } from './domain/datas';
 import { Painel } from './features/Painel';
 import { nomeDoUsuario, useAuth } from './auth/Auth';
 import { useStore } from './store/store';
-import { cx, Modal, ProtecaoErro, Select } from './ui/kit';
+import { Carregando, cx, Modal, ProtecaoErro, Select } from './ui/kit';
 import { ChevronDown } from 'lucide-react';
 import { ICONES } from './ui/icones';
 
@@ -40,22 +40,40 @@ const DadosTab = lazy(() => import('./features/DadosTab').then((m) => ({ default
 export type Aba = 'painel' | 'lotes' | 'animais' | 'manejo' | 'pastos' | 'cocho' | 'alimentos' | 'misturas' | 'misturador' | 'estoque' | 'planejamento' | 'simulador' | 'dados' | 'acesso';
 
 /** `celular: true` = aparece na barra inferior; as demais ficam no menu "Mais". */
-const ABAS: { id: Aba; nome: string; icone: React.ComponentType<{ className?: string; strokeWidth?: number }>; grupo: string; celular?: boolean }[] = [
-  { id: 'painel', nome: 'Painel zootécnico', icone: ICONES.painel, grupo: 'Visão geral', celular: true },
-  { id: 'lotes', nome: 'Lotes', icone: ICONES.lotes, grupo: 'Rebanho', celular: true },
-  { id: 'animais', nome: 'Gestão individual', icone: ICONES.animais, grupo: 'Rebanho' },
-  { id: 'manejo', nome: 'Manejo e curral', icone: ICONES.manejo, grupo: 'Rebanho' },
-  { id: 'pastos', nome: 'Pastos', icone: ICONES.pastos, grupo: 'Nutrição', celular: true },
-  { id: 'cocho', nome: 'Salga', icone: ICONES.cocho, grupo: 'Nutrição', celular: true },
-  { id: 'alimentos', nome: 'Alimentos', icone: ICONES.alimentos, grupo: 'Estoque e Logística' },
-  { id: 'misturas', nome: 'Misturas e estratégias', icone: ICONES.misturas, grupo: 'Estoque e Logística' },
-  { id: 'misturador', nome: 'Misturador', icone: ICONES.misturador, grupo: 'Estoque e Logística' },
-  { id: 'estoque', nome: 'Estoque', icone: ICONES.estoque, grupo: 'Estoque e Logística' },
-  { id: 'planejamento', nome: 'Calendário e planejamento', icone: ICONES.planejamento, grupo: 'Planejamento' },
-  { id: 'simulador', nome: 'Simulador', icone: ICONES.simulador, grupo: 'Planejamento' },
-  { id: 'dados', nome: 'Ajustes e backup', icone: ICONES.dados, grupo: 'Fazenda' },
-  { id: 'acesso', nome: 'Acesso: fazendas e pessoas', icone: ICONES.acesso, grupo: 'Fazenda' },
+const ABAS: { id: Aba; nome: string; desc: string; icone: React.ComponentType<{ className?: string; strokeWidth?: number }>; grupo: string; celular?: boolean }[] = [
+  { id: 'painel', nome: 'Painel zootécnico', desc: 'Um resumo de como está o rebanho e o que precisa de atenção.', icone: ICONES.painel, grupo: 'Visão geral', celular: true },
+  { id: 'lotes', nome: 'Lotes', desc: 'Seus lotes, pesagens, ganho de peso e projeções.', icone: ICONES.lotes, grupo: 'Rebanho', celular: true },
+  { id: 'animais', nome: 'Gestão individual', desc: 'Cada animal com brinco, chip, peso e histórico.', icone: ICONES.animais, grupo: 'Rebanho' },
+  { id: 'manejo', nome: 'Manejo e curral', desc: 'Movimentar, juntar e apartar lotes, e o trabalho de curral.', icone: ICONES.manejo, grupo: 'Rebanho' },
+  { id: 'pastos', nome: 'Pastos', desc: 'Pastos, capim, lotação e dias de pastejo.', icone: ICONES.pastos, grupo: 'Nutrição', celular: true },
+  { id: 'cocho', nome: 'Salga', desc: 'O que vai para o cocho e o consumo de cada lote.', icone: ICONES.cocho, grupo: 'Nutrição', celular: true },
+  { id: 'alimentos', nome: 'Alimentos', desc: 'Ingredientes, composição e preços.', icone: ICONES.alimentos, grupo: 'Estoque e Logística' },
+  { id: 'misturas', nome: 'Misturas e estratégias', desc: 'Receitas de suplemento e produtos comerciais.', icone: ICONES.misturas, grupo: 'Estoque e Logística' },
+  { id: 'misturador', nome: 'Misturador', desc: 'Quanto colocar de cada ingrediente na batida.', icone: ICONES.misturador, grupo: 'Estoque e Logística' },
+  { id: 'estoque', nome: 'Estoque', desc: 'Saldos, entradas, saídas e notas fiscais.', icone: ICONES.estoque, grupo: 'Estoque e Logística' },
+  { id: 'planejamento', nome: 'Calendário e planejamento', desc: 'Calendário de manejo e planejamento do ano.', icone: ICONES.planejamento, grupo: 'Planejamento' },
+  { id: 'simulador', nome: 'Simulador', desc: 'Teste cenários de compra, venda e suplementação.', icone: ICONES.simulador, grupo: 'Planejamento' },
+  { id: 'dados', nome: 'Ajustes e backup', desc: 'Parâmetros da fazenda, estações e cópia de segurança.', icone: ICONES.dados, grupo: 'Fazenda' },
+  { id: 'acesso', nome: 'Acesso: fazendas e pessoas', desc: 'Fazendas, pessoas e senhas de acesso.', icone: ICONES.acesso, grupo: 'Fazenda' },
 ];
+/** Cor de cada seção do menu (ícones e título da tela). */
+const COR_GRUPO: Record<string, string> = {
+  'Visão geral': 'bg-pasto-100 text-pasto-700',
+  Rebanho: 'bg-amber-100 text-amber-700',
+  'Nutrição': 'bg-lime-100 text-lime-700',
+  'Estoque e Logística': 'bg-sky-100 text-sky-700',
+  Planejamento: 'bg-violet-100 text-violet-700',
+  Fazenda: 'bg-stone-200/70 text-stone-600',
+};
+const cor = (g: string) => COR_GRUPO[g] ?? 'bg-stone-100 text-stone-600';
+
+function saudacao(nome?: string) {
+  const h = new Date().getHours();
+  const oi = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+  const primeiro = nome?.trim().split(/\s+/)[0];
+  return primeiro ? `${oi}, ${primeiro}!` : `${oi}!`;
+}
+
 const curto = (a: (typeof ABAS)[number]) => (a.id === 'painel' ? 'Painel' : a.nome.split(' ')[0]!);
 
 export default function App() {
@@ -101,14 +119,14 @@ export default function App() {
   const atual = abas.find((a) => a.id === aba) ?? abas[0]!;
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
+    <div className="min-h-screen bg-creme text-stone-800">
       <AvisoSync />
       {/* Menu lateral (computador) */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-stone-200 bg-white lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-stone-200/60 bg-white lg:flex">
         <div className="flex items-center gap-2.5 px-4 py-4">
           <img src="icone-192.png" alt="" className="h-9 w-9 rounded-xl" />
           <div className="leading-tight">
-            <div className="font-semibold">Mr. Pasto</div>
+            <div className="text-[17px] font-extrabold text-pasto-800">Mr. Pasto</div>
             <div className="text-xs text-stone-500">{dados.fazenda.nome}</div>
           </div>
         </div>
@@ -119,14 +137,14 @@ export default function App() {
             return (
               <div key={g} className="mt-1">
                 <button onClick={() => alternar(g)} aria-expanded={aberto}
-                  className={cx('flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition hover:bg-stone-50', temAtual && !aberto ? 'text-pasto-700' : 'text-stone-400')}>
+                  className={cx('flex w-full items-center justify-between rounded-xl px-2 py-1.5 text-[11px] font-bold uppercase tracking-wider transition hover:bg-creme', temAtual && !aberto ? 'text-pasto-700' : 'text-stone-400')}>
                   {g}
                   <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', aberto ? 'rotate-180' : '')} />
                 </button>
                 {aberto && abas.filter((a) => a.grupo === g).map((a) => (
                   <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
-                    className={cx('flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-sm transition', aba === a.id ? 'bg-pasto-50 font-semibold text-pasto-800' : 'text-stone-600 hover:bg-stone-50')}>
-                    <a.icone className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />{a.nome}
+                    className={cx('my-0.5 flex w-full items-center gap-2.5 rounded-2xl px-2 py-1.5 text-left text-sm transition', aba === a.id ? 'bg-pasto-50 font-bold text-pasto-800 ring-1 ring-pasto-100' : 'font-medium text-stone-600 hover:bg-creme')}>
+                    <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-xl', cor(g))}><a.icone className="h-4 w-4" strokeWidth={2} /></span>{a.nome}
                   </button>
                 ))}
               </div>
@@ -136,24 +154,28 @@ export default function App() {
         <div className="border-t border-stone-100 px-3 py-3"><PainelUsuario hoje={hoje} /></div>
       </aside>
 
-      <div className="pb-24 lg:pb-8 lg:pl-60">
-        <header className="sticky top-0 z-20 border-b border-stone-200 bg-stone-50/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3">
-            <div className="flex items-center gap-2.5 lg:hidden">
-              <img src="icone-192.png" alt="" className="h-9 w-9 rounded-xl" />
-              <div className="leading-tight">
-                <div className="font-semibold">Mr. Pasto</div>
-                <div className="text-xs text-stone-500">{dados.fazenda.nome} · {fmtData(hoje)}</div>
-              </div>
+      <div className="pb-24 lg:pb-8 lg:pl-64">
+        <header className="sticky top-0 z-20 border-b border-stone-200/60 bg-creme/90 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-6xl items-center gap-2.5 px-4 py-3">
+            <img src="icone-192.png" alt="" className="h-9 w-9 rounded-xl" />
+            <div className="leading-tight">
+              <div className="font-extrabold text-pasto-800">Mr. Pasto</div>
+              <div className="text-xs text-stone-500">{dados.fazenda.nome}</div>
             </div>
-            <h1 className="hidden text-lg font-semibold lg:block">{atual.nome}</h1>
-            <span className="flex items-center gap-1.5 text-sm text-stone-500 lg:hidden"><atual.icone className="h-4 w-4" strokeWidth={1.8} />{curto(atual)}</span>
           </div>
         </header>
 
-        <main className="mx-auto max-w-6xl px-4 py-5">
+        <main className="mx-auto max-w-6xl px-4 py-5 lg:py-7">
+          <div key={aba} className="surgir mb-5 flex items-center gap-3">
+            <span className={cx('flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', cor(atual.grupo))}><atual.icone className="h-6 w-6" strokeWidth={2} /></span>
+            <div className="min-w-0">
+              <h1 className="text-xl font-extrabold leading-tight text-stone-800 sm:text-2xl">{aba === 'painel' ? saudacao(auth?.sessao.nome ?? undefined) : atual.nome}</h1>
+              <p className="text-sm text-stone-500">{aba === 'painel' ? `${dados.fazenda.nome} · ${new Date(hoje + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}` : atual.desc}</p>
+            </div>
+          </div>
           <ProtecaoErro chave={aba}>
-          <Suspense fallback={<div className="py-20 text-center text-sm text-stone-400">Carregando…</div>}>
+          <Suspense fallback={<Carregando />}>
+            <div key={aba} className="surgir">
             {aba === 'painel' && <Painel hoje={hoje} irPara={setAba} />}
             {aba === 'lotes' && <Lotes hoje={hoje} />}
             {aba === 'animais' && <Animais hoje={hoje} />}
@@ -168,26 +190,27 @@ export default function App() {
             {aba === 'simulador' && <Simulador hoje={hoje} />}
             {aba === 'dados' && <DadosTab />}
             {aba === 'acesso' && <Acesso />}
+            </div>
           </Suspense>
           </ProtecaoErro>
         </main>
       </div>
 
       {/* Navegação inferior no celular — uso no campo, com uma mão. */}
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200 bg-white lg:hidden" aria-label="Seções">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-stone-200/60 bg-white/95 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Seções">
         {abas.filter((a) => a.celular).map((a) => (
-          <button key={a.id} onClick={() => setAba(a.id)} className={cx('flex flex-col items-center gap-0.5 py-2 text-[11px]', aba === a.id ? 'font-semibold text-pasto-700' : 'text-stone-500')}>
-            <a.icone className="h-[22px] w-[22px]" strokeWidth={aba === a.id ? 2.2 : 1.7} />
+          <button key={a.id} onClick={() => setAba(a.id)} className={cx('flex flex-col items-center gap-0.5 py-1.5 text-[11px]', aba === a.id ? 'font-bold text-pasto-700' : 'font-medium text-stone-500')}>
+            <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition', aba === a.id && 'bg-pasto-100')}><a.icone className="h-[21px] w-[21px]" strokeWidth={aba === a.id ? 2.2 : 1.8} /></span>
             {curto(a)}
           </button>
         ))}
-        <button onClick={() => setMais(true)} className={cx('flex flex-col items-center gap-0.5 py-2 text-[11px]', !atual.celular ? 'font-semibold text-pasto-700' : 'text-stone-500')}>
-          <ICONES.mais className="h-[22px] w-[22px]" strokeWidth={!atual.celular ? 2.2 : 1.7} />
+        <button onClick={() => setMais(true)} className={cx('flex flex-col items-center gap-0.5 py-1.5 text-[11px]', !atual.celular ? 'font-bold text-pasto-700' : 'font-medium text-stone-500')}>
+          <span className={cx('flex h-7 w-12 items-center justify-center rounded-full transition', !atual.celular && 'bg-pasto-100')}><ICONES.mais className="h-[21px] w-[21px]" strokeWidth={!atual.celular ? 2.2 : 1.8} /></span>
           Mais
         </button>
       </nav>
       <Modal open={mais} title="Seções" onClose={() => setMais(false)}>
-        <div className="rounded-xl bg-stone-50 p-3"><PainelUsuario hoje={hoje} /></div>
+        <div className="rounded-2xl bg-creme p-3"><PainelUsuario hoje={hoje} /></div>
         {GRUPOS.map((g) => {
           const aberto = abertos.has(g);
           return (
@@ -199,8 +222,8 @@ export default function App() {
               {aberto && (
                 <div className="mt-1 grid grid-cols-2 gap-2">
                   {abas.filter((a) => a.grupo === g).map((a) => (
-                    <button key={a.id} onClick={() => { setAba(a.id); setMais(false); }} className={cx('flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm', aba === a.id ? 'border-pasto-600 bg-pasto-50 font-semibold text-pasto-800' : 'border-stone-200 text-stone-700')}>
-                      <a.icone className="h-[18px] w-[18px] shrink-0 text-pasto-700" strokeWidth={1.8} />{a.nome}
+                    <button key={a.id} onClick={() => { setAba(a.id); setMais(false); }} className={cx('flex items-center gap-2 rounded-2xl border px-2.5 py-2 text-left text-sm', aba === a.id ? 'border-pasto-300 bg-pasto-50 font-bold text-pasto-800' : 'border-stone-200/80 font-medium text-stone-700')}>
+                      <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-xl', cor(g))}><a.icone className="h-4 w-4" strokeWidth={2} /></span>{a.nome}
                     </button>
                   ))}
                 </div>

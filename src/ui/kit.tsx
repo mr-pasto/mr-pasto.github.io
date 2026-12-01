@@ -1,3 +1,4 @@
+import { AlertCircle, Sprout, X } from 'lucide-react';
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode, type InputHTMLAttributes, type SelectHTMLAttributes } from 'react';
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ');
@@ -9,10 +10,10 @@ export const brl = (v: number, dec = 2) =>
 
 export function Card({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx('rounded-2xl border border-stone-200 bg-white p-4 sm:p-5', className)}>
+    <section className={cx('rounded-3xl border border-stone-200/70 bg-white p-4 shadow-[0_1px_3px_rgba(60,50,30,0.06)] sm:p-5', className)}>
       {(title || action) && (
         <header className="mb-3 flex items-center justify-between gap-3">
-          {title && <h2 className="text-[15px] font-semibold text-stone-900">{title}</h2>}
+          {title && <h2 className="text-base font-bold text-stone-800">{title}</h2>}
           {action}
         </header>
       )}
@@ -23,9 +24,10 @@ export function Card({ title, action, children, className }: { title?: ReactNode
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'bom' | 'ruim' | 'alerta' }) {
   return (
-    <div className="rounded-2xl border border-stone-200 bg-white px-4 py-3">
-      <div className="text-xs font-medium text-stone-500">{label}</div>
-      <div className={cx('mt-1 text-2xl font-semibold tabular-nums', tone === 'bom' && 'text-pasto-700', tone === 'ruim' && 'text-red-700', tone === 'alerta' && 'text-amber-700', !tone && 'text-stone-900')}>{value}</div>
+    <div className={cx('relative overflow-hidden rounded-3xl border bg-white px-4 py-3 shadow-[0_1px_3px_rgba(60,50,30,0.06)]', tone === 'ruim' ? 'border-red-100' : tone === 'alerta' ? 'border-amber-100' : 'border-stone-200/70')}>
+      {tone && <span className={cx('absolute inset-y-4 left-0 w-1 rounded-r-full', tone === 'bom' ? 'bg-pasto-400' : tone === 'ruim' ? 'bg-red-400' : 'bg-amber-400')} />}
+      <div className="text-xs font-semibold text-stone-500">{label}</div>
+      <div className={cx('mt-1 text-2xl font-extrabold tabular-nums', tone === 'bom' && 'text-pasto-700', tone === 'ruim' && 'text-red-700', tone === 'alerta' && 'text-amber-700', !tone && 'text-stone-900')}>{value}</div>
       {hint && <div className="mt-0.5 text-xs text-stone-500">{hint}</div>}
     </div>
   );
@@ -49,9 +51,9 @@ export function Button({ variant = 'primario', className, ...p }: React.ButtonHT
     <button
       {...p}
       className={cx(
-        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition disabled:opacity-50',
-        variant === 'primario' && 'bg-pasto-700 text-white hover:bg-pasto-800',
-        variant === 'secundario' && 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-50',
+        'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50',
+        variant === 'primario' && 'bg-pasto-600 text-white shadow-sm shadow-pasto-700/20 hover:bg-pasto-700',
+        variant === 'secundario' && 'border border-stone-200 bg-white text-stone-700 hover:border-pasto-200 hover:bg-pasto-50 hover:text-pasto-800',
         variant === 'perigo' && 'border border-red-200 bg-white text-red-700 hover:bg-red-50',
         variant === 'fantasma' && 'text-stone-600 hover:bg-stone-100',
         className,
@@ -69,11 +71,11 @@ export function Modal({ open, title, onClose, children, footer, largo }: { open:
   }, [open, onClose]);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/40 sm:items-center sm:p-4" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} className={cx('max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 shadow-xl sm:rounded-3xl', largo ? 'sm:max-w-3xl' : 'sm:max-w-lg')} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-stone-900/30 backdrop-blur-[2px] sm:items-center sm:p-4" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} className={cx('surgir max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-white p-5 shadow-2xl sm:rounded-[28px] sm:p-6', largo ? 'sm:max-w-3xl' : 'sm:max-w-lg')} onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-stone-900">{title}</h3>
-          <button aria-label="Fechar" className="rounded-full p-1 text-stone-500 hover:bg-stone-100" onClick={onClose}>✕</button>
+          <h3 className="text-lg font-bold text-stone-800">{title}</h3>
+          <button aria-label="Fechar" className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700" onClick={onClose}><X className="h-5 w-5" /></button>
         </div>
         <div className="space-y-3">{children}</div>
         {footer && <div className="mt-5 flex flex-wrap justify-end gap-2">{footer}</div>}
@@ -85,7 +87,7 @@ export function Modal({ open, title, onClose, children, footer, largo }: { open:
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-medium text-stone-600">{label}</span>
+      <span className="mb-1 block text-xs font-semibold text-stone-600">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-stone-400">{hint}</span>}
     </label>
@@ -94,7 +96,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
 
 /** Largura: total por padrão; se o className já define uma largura (w-…), respeita ela. */
 const larg = (c?: string) => (c && /(^|\s)w-/.test(c) ? '' : 'w-full');
-const inputCls = 'rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-pasto-600 focus:ring-2 focus:ring-pasto-100';
+const inputCls = 'rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm text-stone-900 outline-none transition placeholder:text-stone-400 hover:border-stone-300 focus:border-pasto-500 focus:ring-4 focus:ring-pasto-100';
 
 export function Input(p: React.ComponentProps<'input'>) {
   return <input {...p} className={cx(inputCls, larg(p.className), p.className)} />;
@@ -120,7 +122,12 @@ export function Select(p: SelectHTMLAttributes<HTMLSelectElement>) {
 }
 
 export function Vazio({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500">{children}</div>;
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-3xl border-2 border-dashed border-pasto-100 bg-pasto-50/40 px-6 py-8 text-center text-sm text-stone-500">
+      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-pasto-100 text-pasto-600"><Sprout className="h-5 w-5" /></span>
+      <div className="max-w-sm">{children}</div>
+    </div>
+  );
 }
 
 export function Tabela({ cab, children }: { cab: ReactNode[]; children: ReactNode }) {
@@ -128,9 +135,9 @@ export function Tabela({ cab, children }: { cab: ReactNode[]; children: ReactNod
     <div className="-mx-4 overflow-x-auto sm:mx-0">
       <table className="w-full min-w-[560px] text-sm">
         <thead>
-          <tr className="border-b border-stone-200 text-left text-xs text-stone-500">
+          <tr className="border-b border-stone-100 text-left text-[11px] uppercase tracking-wide text-stone-400">
             {cab.map((c, i) => (
-              <th key={i} className={cx('px-3 py-2 font-medium', i > 0 && 'text-right')}>{c}</th>
+              <th key={i} className={cx('px-3 py-2 font-bold', i > 0 && 'text-right')}>{c}</th>
             ))}
           </tr>
         </thead>
@@ -141,7 +148,7 @@ export function Tabela({ cab, children }: { cab: ReactNode[]; children: ReactNod
 }
 
 export function Td({ children, left, className }: { children: ReactNode; left?: boolean; className?: string }) {
-  return <td className={cx('px-3 py-2', !left && 'text-right', className)}>{children}</td>;
+  return <td className={cx('px-3 py-2.5', !left && 'text-right', className)}>{children}</td>;
 }
 
 /** Valida campos obrigatórios/positivos; devolve a primeira mensagem de erro. */
@@ -150,7 +157,7 @@ export function validar(regras: [boolean, string][]): string | null {
 }
 
 export function Erro({ msg }: { msg: string | null }) {
-  return msg ? <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{msg}</div> : null;
+  return msg ? <div className="flex items-start gap-2 rounded-2xl bg-red-50 px-3 py-2.5 text-sm text-red-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{msg}</div> : null;
 }
 
 /* ---------- Confirmação dentro da página ----------
@@ -212,5 +219,15 @@ export function BotaoIcone({ titulo, perigo, onClick, children }: { titulo: stri
       className={cx('inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium transition', perigo ? 'text-stone-500 hover:bg-red-50 hover:text-red-700' : 'text-stone-600 hover:bg-pasto-50 hover:text-pasto-800')}>
       {children}
     </button>
+  );
+}
+
+/** Indicador de carregamento. */
+export function Carregando({ texto = 'Carregando…' }: { texto?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-20 text-sm text-stone-400">
+      <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-pasto-100 border-t-pasto-500" />
+      {texto}
+    </div>
   );
 }
