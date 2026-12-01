@@ -4,6 +4,7 @@ import { Painel } from './features/Painel';
 import { nomeDoUsuario, useAuth } from './auth/Auth';
 import { useStore } from './store/store';
 import { cx, Modal, ProtecaoErro, Select } from './ui/kit';
+import { ChevronDown } from 'lucide-react';
 import { ICONES } from './ui/icones';
 
 // Cada tela é carregada sob demanda: o primeiro carregamento fica leve no celular.
@@ -44,12 +45,12 @@ const ABAS: { id: Aba; nome: string; icone: React.ComponentType<{ className?: st
   { id: 'lotes', nome: 'Lotes', icone: ICONES.lotes, grupo: 'Rebanho', celular: true },
   { id: 'animais', nome: 'Gestão individual', icone: ICONES.animais, grupo: 'Rebanho' },
   { id: 'manejo', nome: 'Manejo e curral', icone: ICONES.manejo, grupo: 'Rebanho' },
-  { id: 'pastos', nome: 'Pastos', icone: ICONES.pastos, grupo: 'Pastagem', celular: true },
-  { id: 'cocho', nome: 'Salga', icone: ICONES.cocho, grupo: 'Pastagem', celular: true },
-  { id: 'alimentos', nome: 'Alimentos', icone: ICONES.alimentos, grupo: 'Nutrição' },
-  { id: 'misturas', nome: 'Misturas e estratégias', icone: ICONES.misturas, grupo: 'Nutrição' },
-  { id: 'misturador', nome: 'Misturador', icone: ICONES.misturador, grupo: 'Nutrição' },
-  { id: 'estoque', nome: 'Estoque', icone: ICONES.estoque, grupo: 'Nutrição' },
+  { id: 'pastos', nome: 'Pastos', icone: ICONES.pastos, grupo: 'Nutrição', celular: true },
+  { id: 'cocho', nome: 'Salga', icone: ICONES.cocho, grupo: 'Nutrição', celular: true },
+  { id: 'alimentos', nome: 'Alimentos', icone: ICONES.alimentos, grupo: 'Estoque e Logística' },
+  { id: 'misturas', nome: 'Misturas e estratégias', icone: ICONES.misturas, grupo: 'Estoque e Logística' },
+  { id: 'misturador', nome: 'Misturador', icone: ICONES.misturador, grupo: 'Estoque e Logística' },
+  { id: 'estoque', nome: 'Estoque', icone: ICONES.estoque, grupo: 'Estoque e Logística' },
   { id: 'planejamento', nome: 'Calendário e planejamento', icone: ICONES.planejamento, grupo: 'Planejamento' },
   { id: 'simulador', nome: 'Simulador', icone: ICONES.simulador, grupo: 'Planejamento' },
   { id: 'dados', nome: 'Ajustes e backup', icone: ICONES.dados, grupo: 'Fazenda' },
@@ -69,6 +70,9 @@ export default function App() {
   });
   const [hoje, setHoje] = useState(hojeFn());
   const [mais, setMais] = useState(false);
+  // Grupos do menu começam fechados; abre só o grupo da tela atual. Clicar no título abre/fecha.
+  const [abertos, setAbertos] = useState<Set<string>>(() => new Set([abas.find((a) => a.id === aba)?.grupo ?? '']));
+  const alternar = (g: string) => setAbertos((s) => { const n = new Set(s); if (n.has(g)) n.delete(g); else n.add(g); return n; });
 
   // Links com #aba (e o botão voltar) trocam de tela
   useEffect(() => {
@@ -76,6 +80,12 @@ export default function App() {
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
   }, [abas]);
+
+  // Ao chegar numa tela por link ou pelo painel, o grupo dela abre no menu.
+  useEffect(() => {
+    const g = ABAS.find((a) => a.id === aba)?.grupo;
+    if (g) setAbertos((s) => (s.has(g) ? s : new Set(s).add(g)));
+  }, [aba]);
 
   useEffect(() => {
     history.replaceState(null, '', `#${aba}`);
@@ -103,17 +113,25 @@ export default function App() {
           </div>
         </div>
         <nav className="flex-1 overflow-y-auto px-2 pb-4" aria-label="Seções">
-          {GRUPOS.map((g) => (
-            <div key={g} className="mt-3">
-              <div className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{g}</div>
-              {abas.filter((a) => a.grupo === g).map((a) => (
-                <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
-                  className={cx('flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-sm transition', aba === a.id ? 'bg-pasto-50 font-semibold text-pasto-800' : 'text-stone-600 hover:bg-stone-50')}>
-                  <a.icone className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />{a.nome}
+          {GRUPOS.map((g) => {
+            const aberto = abertos.has(g);
+            const temAtual = abas.some((a) => a.grupo === g && a.id === aba);
+            return (
+              <div key={g} className="mt-1">
+                <button onClick={() => alternar(g)} aria-expanded={aberto}
+                  className={cx('flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition hover:bg-stone-50', temAtual && !aberto ? 'text-pasto-700' : 'text-stone-400')}>
+                  {g}
+                  <ChevronDown className={cx('h-3.5 w-3.5 transition-transform', aberto ? 'rotate-180' : '')} />
                 </button>
-              ))}
-            </div>
-          ))}
+                {aberto && abas.filter((a) => a.grupo === g).map((a) => (
+                  <button key={a.id} onClick={() => setAba(a.id)} aria-current={aba === a.id ? 'page' : undefined}
+                    className={cx('flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-sm transition', aba === a.id ? 'bg-pasto-50 font-semibold text-pasto-800' : 'text-stone-600 hover:bg-stone-50')}>
+                    <a.icone className="h-[18px] w-[18px] shrink-0" strokeWidth={1.8} />{a.nome}
+                  </button>
+                ))}
+              </div>
+            );
+          })}
         </nav>
         <div className="border-t border-stone-100 px-3 py-3"><PainelUsuario hoje={hoje} /></div>
       </aside>
@@ -170,18 +188,26 @@ export default function App() {
       </nav>
       <Modal open={mais} title="Seções" onClose={() => setMais(false)}>
         <div className="rounded-xl bg-stone-50 p-3"><PainelUsuario hoje={hoje} /></div>
-        {GRUPOS.map((g) => (
-          <div key={g}>
-            <div className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-stone-400">{g}</div>
-            <div className="grid grid-cols-2 gap-2">
-              {abas.filter((a) => a.grupo === g).map((a) => (
-                <button key={a.id} onClick={() => { setAba(a.id); setMais(false); }} className={cx('flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm', aba === a.id ? 'border-pasto-600 bg-pasto-50 font-semibold text-pasto-800' : 'border-stone-200 text-stone-700')}>
-                  <a.icone className="h-[18px] w-[18px] shrink-0 text-pasto-700" strokeWidth={1.8} />{a.nome}
-                </button>
-              ))}
+        {GRUPOS.map((g) => {
+          const aberto = abertos.has(g);
+          return (
+            <div key={g}>
+              <button onClick={() => alternar(g)} aria-expanded={aberto} className="flex w-full items-center justify-between rounded-lg py-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">
+                {g}
+                <ChevronDown className={cx('h-4 w-4 transition-transform', aberto ? 'rotate-180' : '')} />
+              </button>
+              {aberto && (
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {abas.filter((a) => a.grupo === g).map((a) => (
+                    <button key={a.id} onClick={() => { setAba(a.id); setMais(false); }} className={cx('flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm', aba === a.id ? 'border-pasto-600 bg-pasto-50 font-semibold text-pasto-800' : 'border-stone-200 text-stone-700')}>
+                      <a.icone className="h-[18px] w-[18px] shrink-0 text-pasto-700" strokeWidth={1.8} />{a.nome}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-          </div>
-        ))}
+          );
+        })}
       </Modal>
     </div>
   );
