@@ -9,6 +9,42 @@
     <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <link rel="manifest" href="manifest.webmanifest" />
     <meta name="theme-color" content="#2C4B26" />
+    <script>
+      // Se o app não abrir (arquivo que não carregou, publicação em andamento, cópia velha no aparelho),
+      // tenta de novo sozinho uma vez; depois mostra uma mensagem com botão, em vez de tela branca.
+      (function () {
+        var K = 'mrpasto-partida', falhou = false;
+        function socorro() {
+          var raiz = document.getElementById('root');
+          if (!raiz || raiz.childElementCount > 0) return;
+          var n = Number(sessionStorage.getItem(K) || 0);
+          if (n < 1) { sessionStorage.setItem(K, String(n + 1)); return limparERecarregar(); }
+          raiz.innerHTML = '<div style="padding:0 16px"><div style="font-family:system-ui,sans-serif;max-width:420px;margin:15vh auto;padding:24px;border-radius:24px;background:#fff;border:1px solid #e7e5e4;color:#292524;text-align:center">' +
+            '<div style="font-size:20px;font-weight:700;color:#2c4b26;margin-bottom:8px">Mr. Pasto</div>' +
+            '<p style="margin:0 0 16px;font-size:14px;line-height:1.5">O app não terminou de abrir. Normalmente é uma atualização sendo publicada ou a internet instável.</p>' +
+            '<button id="mrp-recarregar" style="background:#427635;color:#fff;border:0;border-radius:999px;padding:10px 20px;font-size:14px;font-weight:600;cursor:pointer">Tentar de novo</button></div></div>';
+          document.getElementById('mrp-recarregar').onclick = function () { sessionStorage.removeItem(K); limparERecarregar(); };
+        }
+        function limparERecarregar() {
+          var tarefas = [];
+          try { if (navigator.serviceWorker) tarefas.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
+          try { if (window.caches) tarefas.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })); } catch (e) {}
+          Promise.all(tarefas).catch(function () {}).then(function () { location.reload(); });
+        }
+        // Arquivo do app (script ou estilo) que não carregou
+        window.addEventListener('error', function (e) {
+          var t = e.target;
+          if (!falhou && t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && /assets\//.test(t.src || t.href || '')) { falhou = true; setTimeout(socorro, 300); }
+        }, true);
+        // Abriu? Zera a contagem. Não abriu em 12 s? Socorro.
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            var raiz = document.getElementById('root');
+            if (raiz && raiz.childElementCount > 0) sessionStorage.removeItem(K); else socorro();
+          }, 12000);
+        });
+      })();
+    </script>
     <script src="config.js"></script>
   </head>
   <body>
