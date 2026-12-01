@@ -112,8 +112,6 @@ export function Misturas({ hoje }: { hoje: string }) {
         )}
       </Card>
 
-      <BancoAlimentos hoje={hoje} />
-
       <LogNutricional logs={d.logsSuplementos} onFiltrar={setLogDe} filtro={logDe} />
 
       {modalSup && <ModalEstrategia sup={modalSup.sup} modoInicial={modalSup.modo} hoje={hoje} onClose={() => setModalSup(null)} />}
@@ -445,6 +443,12 @@ function FichaNutricional({ nutri, editavel, onChange, titulo }: { nutri: Nutrie
 }
 
 /* ====================== Banco de alimentos ====================== */
+
+/** Aba própria de alimentos (matérias-primas), separada das misturas. */
+export function Alimentos({ hoje }: { hoje: string }) {
+  return <BancoAlimentos hoje={hoje} />;
+}
+
 
 function BancoAlimentos({ hoje }: { hoje: string }) {
   const { dados: d, upsert, remover } = useStore();

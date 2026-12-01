@@ -97,10 +97,14 @@ interface Store {
   pode(c: Colecao | 'config'): boolean;
   sincronizar(): void;
   upsert<C extends Colecao>(c: C, item: Item<C>): void;
+  /** Grava muitos registros de uma vez (importações): uma única atualização de estado. */
+  upsertVarios(lotes: { [C in Colecao]?: Item<C>[] }): void;
   remover(c: Colecao, id: string): void;
   setParametros(p: Partial<Parametros>): void;
   setFazenda(f: Dados['fazenda']): void;
   substituir(d: Dados): void;
+  /** Conexão para anexos (null = modo local). */
+  conexao: { fazendaId: string; token: string } | null;
 }
 
 const Ctx = createContext<Store | null>(null);
@@ -297,6 +301,21 @@ export function StoreProvider({ children, repo = repositorioLocal, remoto }: { c
     });
   }, [bloquear]);
 
+  const upsertVarios = useCallback((lotes: { [C in Colecao]?: Item<C>[] }) => {
+    const cols = (Object.keys(lotes) as Colecao[]).filter((c) => (lotes[c]?.length ?? 0) > 0);
+    if (cols.some((c) => bloquear(c))) return;
+    setDados((d) => {
+      const n = { ...d } as Dados;
+      for (const c of cols) {
+        const novos = lotes[c] as { id: string }[];
+        const porId = new Map(novos.map((x) => [x.id, x]));
+        const lista = (d[c] as { id: string }[]).map((x) => { const y = porId.get(x.id); if (y) porId.delete(x.id); return y ?? x; });
+        (n as unknown as Record<string, unknown>)[c] = [...lista, ...porId.values()];
+      }
+      return n;
+    });
+  }, [bloquear]);
+
   // Exclusão em cascata: nada de registros órfãos apontando para IDs que não existem.
   const remover = useCallback((c: Colecao, id: string) => {
     if (bloquear(c)) return;
@@ -348,12 +367,14 @@ export function StoreProvider({ children, repo = repositorioLocal, remoto }: { c
       pode,
       sincronizar: () => { void enviar(); void puxar(); },
       upsert,
+      upsertVarios,
       remover,
       setParametros: (p) => { if (!bloquear('config')) setDados((d) => ({ ...d, parametros: { ...d.parametros, ...p } })); },
       setFazenda: (f) => { if (!bloquear('config')) setDados((d) => ({ ...d, fazenda: f })); },
       substituir: (nd) => { if (!bloquear('config')) setDados(nd); },
+      conexao: remoto ? { fazendaId: remoto.fazendaId, token: remoto.token } : null,
     }),
-    [dados, status, papel, pode, upsert, remover, bloquear, enviar, puxar],
+    [dados, status, papel, pode, upsert, upsertVarios, remover, bloquear, enviar, puxar, remoto?.fazendaId, remoto?.token],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

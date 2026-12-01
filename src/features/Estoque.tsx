@@ -1,9 +1,10 @@
-import { Pencil, Trash2 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { FileText, Paperclip, Pencil, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtData } from '../domain/datas';
 import { precoMedioItem, saldoItem } from '../domain/estoque';
 import { precoAlimentoNaData } from '../domain/nutricao';
-import type { ItemEstoque, MovEstoque } from '../domain/types';
+import type { AnexoInfo, ItemEstoque, MovEstoque } from '../domain/types';
+import { abrirAnexo, excluirAnexo, prepararArquivo, salvarAnexo } from '../store/anexos';
 import { novoId, useStore } from '../store/store';
 import { Badge, BotaoIcone, brl, Button, Card, confirmar, cx, Erro, Field, Input, Modal, num, NumInput, Select, Tabela, Td, validar, Vazio } from '../ui/kit';
 
@@ -95,8 +96,10 @@ function Saldos({ hoje, onEditar }: { hoje: string; onEditar: (i: ItemEstoque) =
 
 
 function Lancamentos({ hoje }: { hoje: string }) {
-  const { dados: d, upsert } = useStore();
+  const { dados: d, upsert, conexao } = useStore();
   const [eItem, setEItem] = useState('');
+  const [eArq, setEArq] = useState<File | null>(null);
+  const [enviando, setEnviando] = useState(false);
   const [eKg, setEKg] = useState(NaN);
   const [ePreco, setEPreco] = useState(NaN);
   const [eData, setEData] = useState(hoje);
@@ -110,11 +113,19 @@ function Lancamentos({ hoje }: { hoje: string }) {
   const [ok, setOk] = useState<string | null>(null);
   const itens = [...d.itensEstoque].sort((a, b) => a.nome.localeCompare(b.nome));
 
-  const entrada = () => {
+  const entrada = async () => {
     const e = validar([[eItem !== '', 'Escolha o produto recebido.'], [eKg > 0, 'Informe a quantidade.'], [ePreco >= 0, 'Informe o preço por kg (0 se doação/transferência).']]);
     if (e) return setErro(e);
-    upsert('movEstoque', { id: novoId(), itemId: eItem, data: eData, tipo: 'entrada', kg: eKg, precoKg: ePreco, motivo: 'Compra', obs: eObs.trim() || undefined });
-    setOk(`Entrada de ${num(eKg)} kg registrada.`); setErro(null); setEKg(NaN); setEPreco(NaN); setEObs('');
+    const id = novoId();
+    let anexo: AnexoInfo | undefined;
+    if (eArq) {
+      setEnviando(true); setErro(null);
+      try { anexo = await salvarAnexo(conexao, id, await prepararArquivo(eArq)); }
+      catch (x) { setEnviando(false); return setErro(`${x instanceof Error ? x.message : 'Falha ao enviar o anexo.'} Tire o anexo para lançar a entrada sem ele (dá para anexar depois pelo Extrato).`); }
+      setEnviando(false);
+    }
+    upsert('movEstoque', { id, itemId: eItem, data: eData, tipo: 'entrada', kg: eKg, precoKg: ePreco, motivo: 'Compra', obs: eObs.trim() || undefined, anexo });
+    setOk(`Entrada de ${num(eKg)} kg registrada${anexo ? ' com anexo' : ''}.`); setErro(null); setEKg(NaN); setEPreco(NaN); setEObs(''); setEArq(null);
   };
   const saida = () => {
     const saldo = sItem ? saldoItem(sItem, d.movEstoque) : 0;
@@ -135,8 +146,11 @@ function Lancamentos({ hoje }: { hoje: string }) {
             <Field label="Data"><Input type="date" value={eData} onChange={(e) => setEData(e.target.value)} /></Field>
           </div>
           <Field label="Observações"><Input value={eObs} onChange={(e) => setEObs(e.target.value)} placeholder="fornecedor, nota fiscal…" /></Field>
+          <Field label="Nota fiscal / documento" hint="opcional · foto ou PDF, até 4 MB">
+            <EscolherArquivo arquivo={eArq} onChange={setEArq} />
+          </Field>
           {eKg > 0 && ePreco > 0 && <p className="text-sm text-stone-600">Total: <strong>{brl(eKg * ePreco)}</strong></p>}
-          <Button onClick={entrada}>Confirmar entrada</Button>
+          <Button onClick={entrada} disabled={enviando}>{enviando ? 'Enviando anexo…' : 'Confirmar entrada'}</Button>
         </div>
       </Card>
       <Card title="Saída / retirada manual">
@@ -158,14 +172,15 @@ function Lancamentos({ hoje }: { hoje: string }) {
 }
 
 function Extrato({ hoje }: { hoje: string }) {
-  const { dados: d, remover } = useStore();
+  const { dados: d, remover, conexao } = useStore();
   const [item, setItem] = useState('');
   const [editando, setEditando] = useState<MovEstoque | null>(null);
+  const [vendo, setVendo] = useState<AnexoInfo | null>(null);
   const movs = useMemo(() => d.movEstoque.filter((m) => !item || m.itemId === item).sort((a, b) => b.data.localeCompare(a.data) || b.id.localeCompare(a.id)), [d.movEstoque, item]);
   const automatico = (m: MovEstoque) => `Este movimento foi gerado por ${m.origem?.tipo === 'fornecimento' ? 'um fornecimento da Salga' : 'uma batida do Misturador'}. Altere ou exclua o registro de origem.`;
   const excluir = async (m: MovEstoque) => {
     if (m.origem) return confirmar(automatico(m));
-    if (await confirmar('Excluir este movimento de estoque?')) remover('movEstoque', m.id);
+    if (await confirmar(`Excluir este movimento de estoque${m.anexo ? ' e o anexo dele' : ''}?`)) { remover('movEstoque', m.id); if (m.anexo) void excluirAnexo(conexao, m.anexo.id); }
   };
   const editar = (m: MovEstoque) => (m.origem ? void confirmar(automatico(m)) : setEditando(m));
   return (
@@ -188,6 +203,7 @@ function Extrato({ hoje }: { hoje: string }) {
               <Td>{m.obs ?? ''}</Td>
               <Td>
                 <span className="inline-flex gap-0.5">
+                  {m.anexo && <BotaoIcone titulo={`Ver anexo: ${m.anexo.nome}`} onClick={() => setVendo(m.anexo!)}><Paperclip className="h-4 w-4 text-pasto-700" /></BotaoIcone>}
                   <BotaoIcone titulo={m.origem ? 'Gerado automaticamente' : 'Editar movimento'} onClick={() => editar(m)}><Pencil className="h-4 w-4" /></BotaoIcone>
                   <BotaoIcone titulo="Excluir movimento" perigo onClick={() => excluir(m)}><Trash2 className="h-4 w-4" /></BotaoIcone>
                 </span>
@@ -197,17 +213,22 @@ function Extrato({ hoje }: { hoje: string }) {
         </Tabela>
       )}
       {editando && <ModalMov mov={editando} hoje={hoje} onClose={() => setEditando(null)} />}
+      {vendo && <ModalAnexo anexo={vendo} onClose={() => setVendo(null)} />}
     </Card>
   );
 }
 
 function ModalMov({ mov, hoje, onClose }: { mov: MovEstoque; hoje: string; onClose: () => void }) {
-  const { dados: d, upsert, remover } = useStore();
+  const { dados: d, upsert, remover, conexao } = useStore();
   const [f, setF] = useState<MovEstoque>(mov);
   const [erro, setErro] = useState<string | null>(null);
+  const [arq, setArq] = useState<File | null>(null);
+  const [tirarAnexo, setTirarAnexo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [vendo, setVendo] = useState(false);
   const set = <K extends keyof MovEstoque>(k: K, v: MovEstoque[K]) => setF((x) => ({ ...x, [k]: v }));
   const item = d.itensEstoque.find((i) => i.id === mov.itemId);
-  const salvar = () => {
+  const salvar = async () => {
     // Saldo do item sem este movimento + o movimento editado: não pode ficar negativo.
     const semEste = saldoItem(mov.itemId, d.movEstoque.filter((m) => m.id !== mov.id));
     const novoSaldo = semEste + (f.tipo === 'entrada' ? f.kg : -f.kg);
@@ -218,12 +239,19 @@ function ModalMov({ mov, hoje, onClose }: { mov: MovEstoque; hoje: string; onClo
       [novoSaldo >= -1e-6, `Com essa alteração o saldo ficaria negativo (${num(novoSaldo)} kg).`],
     ]);
     if (e) return setErro(e);
-    upsert('movEstoque', { ...f, precoKg: f.tipo === 'entrada' ? f.precoKg : undefined, motivo: f.motivo.trim() || (f.tipo === 'entrada' ? 'Compra' : 'Outro'), obs: f.obs?.trim() || undefined });
+    let anexo = tirarAnexo ? undefined : mov.anexo;
+    if (arq) {
+      setEnviando(true); setErro(null);
+      try { anexo = await salvarAnexo(conexao, mov.anexo?.id ?? novoId(), await prepararArquivo(arq)); }
+      catch (x) { setEnviando(false); return setErro(x instanceof Error ? x.message : 'Falha ao enviar o anexo.'); }
+      setEnviando(false);
+    } else if (tirarAnexo && mov.anexo) void excluirAnexo(conexao, mov.anexo.id);
+    upsert('movEstoque', { ...f, precoKg: f.tipo === 'entrada' ? f.precoKg : undefined, motivo: f.motivo.trim() || (f.tipo === 'entrada' ? 'Compra' : 'Outro'), obs: f.obs?.trim() || undefined, anexo });
     onClose();
   };
   return (
     <Modal open title={`Editar ${mov.tipo === 'entrada' ? 'entrada' : 'saída'} — ${item?.nome ?? ''}`} onClose={onClose}
-      footer={<><Button variant="perigo" className="mr-auto" onClick={() => confirmar('Excluir este movimento de estoque?').then((ok) => { if (ok) { remover('movEstoque', mov.id); onClose(); } })}>Excluir</Button><Button variant="secundario" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Salvar</Button></>}>
+      footer={<><Button variant="perigo" className="mr-auto" onClick={() => confirmar('Excluir este movimento de estoque?').then((ok) => { if (ok) { remover('movEstoque', mov.id); if (mov.anexo) void excluirAnexo(conexao, mov.anexo.id); onClose(); } })}>Excluir</Button><Button variant="secundario" onClick={onClose}>Cancelar</Button><Button onClick={salvar} disabled={enviando}>{enviando ? 'Enviando…' : 'Salvar'}</Button></>}>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Quantidade (kg)"><NumInput value={f.kg} onChange={(v) => set('kg', v)} /></Field>
         {f.tipo === 'entrada'
@@ -237,8 +265,18 @@ function ModalMov({ mov, hoje, onClose }: { mov: MovEstoque; hoje: string; onClo
         </Field>
       </div>
       <Field label="Observações"><Input value={f.obs ?? ''} onChange={(e) => set('obs', e.target.value)} /></Field>
+      <Field label="Nota fiscal / documento" hint="foto ou PDF, até 4 MB">
+        {mov.anexo && !tirarAnexo && !arq ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 px-3 py-2 text-sm">
+            <FileText className="h-4 w-4 text-pasto-700" /><span className="min-w-0 flex-1 truncate">{mov.anexo.nome}</span>
+            <BotaoIcone titulo="Ver anexo" onClick={() => setVendo(true)}>Ver</BotaoIcone>
+            <BotaoIcone titulo="Remover anexo" perigo onClick={() => setTirarAnexo(true)}><X className="h-4 w-4" /> Remover</BotaoIcone>
+          </div>
+        ) : <EscolherArquivo arquivo={arq} onChange={setArq} rotulo={mov.anexo ? 'Escolher outro arquivo' : undefined} />}
+      </Field>
       {f.tipo === 'entrada' && f.kg > 0 && (f.precoKg ?? 0) > 0 && <p className="text-sm text-stone-600">Total: <strong>{brl(f.kg * (f.precoKg ?? 0))}</strong></p>}
       <Erro msg={erro} />
+      {vendo && mov.anexo && <ModalAnexo anexo={mov.anexo} onClose={() => setVendo(false)} />}
     </Modal>
   );
 }
@@ -326,7 +364,7 @@ function ModalItem({ item, hoje, onClose }: { item: ItemEstoque | null; hoje: st
           </>
         ) : (
           <p className="text-xs text-stone-500">
-            {produto ? 'Este produto é uma mistura: o preço vem dos alimentos que a compõem (Misturas → Banco de alimentos).' : 'Sem ligação com alimento ou produto: o preço considerado é o médio das compras.'}
+            {produto ? 'Este produto é uma mistura: o preço vem dos alimentos que a compõem (aba Alimentos).' : 'Sem ligação com alimento ou produto: o preço considerado é o médio das compras.'}
             {item && <> Preço médio das compras: <strong className="text-stone-800">{(() => { const pm = precoMedioItem(item.id, d.movEstoque); return pm === null ? '—' : `${brl(pm)}/kg`; })()}</strong>. Para corrigir o preço de uma compra, edite-a no Extrato.</>}
           </p>
         )}
@@ -341,6 +379,47 @@ function ModalItem({ item, hoje, onClose }: { item: ItemEstoque | null; hoje: st
         </section>
       )}
       <Erro msg={erro} />
+    </Modal>
+  );
+}
+
+/** Botão para escolher foto (câmera no celular) ou PDF. */
+function EscolherArquivo({ arquivo, onChange, rotulo }: { arquivo: File | null; onChange: (f: File | null) => void; rotulo?: string }) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex items-center gap-2">
+      <input ref={ref} type="file" accept="image/*,application/pdf" className="hidden" onChange={(e) => { onChange(e.target.files?.[0] ?? null); e.target.value = ''; }} />
+      {arquivo ? (
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-pasto-200 bg-pasto-50 px-3 py-2 text-sm">
+          <FileText className="h-4 w-4 shrink-0 text-pasto-700" />
+          <span className="min-w-0 flex-1 truncate">{arquivo.name}</span>
+          <span className="text-xs text-stone-500">{num(arquivo.size / 1024)} KB</span>
+          <BotaoIcone titulo="Tirar anexo" perigo onClick={() => onChange(null)}><X className="h-4 w-4" /></BotaoIcone>
+        </div>
+      ) : (
+        <Button variant="secundario" onClick={() => ref.current?.click()}><Paperclip className="mr-1 inline h-4 w-4" />{rotulo ?? 'Anexar arquivo'}</Button>
+      )}
+    </div>
+  );
+}
+
+/** Mostra o anexo (foto ou PDF) com opção de baixar. */
+function ModalAnexo({ anexo, onClose }: { anexo: AnexoInfo; onClose: () => void }) {
+  const { conexao } = useStore();
+  const [url, setUrl] = useState<string | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  useEffect(() => {
+    let u: string | null = null;
+    abrirAnexo(conexao, anexo.id).then((a) => { u = URL.createObjectURL(a.blob); setUrl(u); }).catch((e) => setErro(e instanceof Error ? e.message : 'Não foi possível abrir o anexo.'));
+    return () => { if (u) URL.revokeObjectURL(u); };
+  }, [anexo.id, conexao]);
+  const imagem = anexo.tipo.startsWith('image/');
+  return (
+    <Modal open largo title={anexo.nome} onClose={onClose}
+      footer={<>{url && <><a className="mr-auto text-sm font-medium text-pasto-700 hover:underline" href={url} target="_blank" rel="noreferrer">Abrir em nova aba</a><a className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50" href={url} download={anexo.nome}>Baixar</a></>}<Button onClick={onClose}>Fechar</Button></>}>
+      {erro ? <Erro msg={erro} /> : !url ? <div className="py-16 text-center text-sm text-stone-400">Carregando anexo…</div>
+        : imagem ? <img src={url} alt={anexo.nome} className="mx-auto max-h-[70vh] rounded-xl object-contain" />
+        : <iframe src={url} title={anexo.nome} className="h-[70vh] w-full rounded-xl border border-stone-200" />}
     </Modal>
   );
 }

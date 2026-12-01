@@ -55,6 +55,9 @@ const ERROS: Record<string, string> = {
   lote_invalido: 'Envio inválido.',
   registro_invalido: 'Registro inválido.',
   registro_grande: 'Um registro está grande demais.',
+  anexo_grande: 'Arquivo grande demais (máximo 4 MB).',
+  anexos_cheio: 'O espaço de anexos desta fazenda (300 MB) acabou. Exclua anexos antigos.',
+  anexo_nao_encontrado: 'O anexo não foi encontrado no servidor.',
 };
 
 export async function rpc<T = unknown>(fn: string, body: Record<string, unknown>): Promise<T> {

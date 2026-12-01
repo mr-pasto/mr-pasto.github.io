@@ -223,7 +223,10 @@ export interface Fornecimento {
 export interface Animal {
   id: Id;
   brinco: string;
+  /** Chip eletrônico (RFID). */
   rfid?: string;
+  /** Número SISBOV. */
+  sisbov?: string;
   raca: string;
   sexo: 'M' | 'F';
   /** 'YYYY-MM' */
@@ -276,6 +279,15 @@ export interface MovEstoque {
   obs?: string;
   /** Movimento gerado automaticamente por outro registro (some junto se ele for excluído). */
   origem?: { tipo: 'fornecimento' | 'batida'; id: Id };
+  /** Documento anexado (nota fiscal…). O arquivo fica guardado à parte; aqui só a referência. */
+  anexo?: AnexoInfo;
+}
+
+export interface AnexoInfo {
+  id: Id;
+  nome: string;
+  tipo: string;
+  tamanho: number;
 }
 
 /** Batida do misturador realizada. */

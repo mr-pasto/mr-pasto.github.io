@@ -1,5 +1,5 @@
 import {
-  ArrowLeftRight, Calculator, CalendarDays, FlaskConical, KeyRound, LayoutDashboard, Menu, Scale, Settings, Sprout, Tag, Warehouse,
+  ArrowLeftRight, Calculator, CalendarDays, FlaskConical, KeyRound, LayoutDashboard, Menu, Scale, Settings, Sprout, Tag, Warehouse, Wheat,
   type LucideProps,
 } from 'lucide-react';
 import { forwardRef } from 'react';
@@ -57,6 +57,7 @@ export const ICONES = {
   manejo: ArrowLeftRight,
   pastos: Sprout,
   cocho: Cocho,
+  alimentos: Wheat,
   misturas: FlaskConical,
   misturador: Scale,
   estoque: Warehouse,

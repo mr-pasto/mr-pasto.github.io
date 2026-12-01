@@ -181,7 +181,7 @@ function DetalheLote({ lote, hoje, onAcao, onEditar, onExcluir }: { lote: Lote; 
           <Linha k="Pasto atual" v={pasto ? `${pasto.nome} (${pasto.retiro})` : '—'} />
           <Linha k="Tempo no pasto" v={oc ? `${diasEntre(oc.inicio, hoje)} dias (desde ${fmtData(oc.inicio)})` : '—'} />
           <Linha k="Área do pasto" v={pasto ? `${num(pasto.areaHa, 1)} ha` : '—'} />
-          <Linha k="Lotação do pasto" v={pasto && carga ? `${num(carga.ua / pasto.areaHa, 2)} UA/ha` : '—'} />
+          <Linha k="Lotação do pasto" v={pasto && carga && pasto.areaHa > 0 ? `${num(carga.ua / pasto.areaHa, 2)} UA/ha` : "—"} />
           <Linha k="UA do lote" v={num((ficha.cab * ficha.peso) / KG_POR_UA, 1)} />
         </Bloco>
         <Bloco titulo="III. Financeiro e custo operacional">

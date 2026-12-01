@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { FileSpreadsheet } from 'lucide-react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 import { alocacaoNaData, categoriaAnimal, gmdAnimal, idadeMeses, trajetoriaAnimal, ultimoPesoAnimal } from '../domain/animais';
 import { fmtData } from '../domain/datas';
 import type { Animal } from '../domain/types';
@@ -6,11 +7,14 @@ import { ocupacaoNaData } from '../domain/zootecnia';
 import { novoId, useStore } from '../store/store';
 import { Badge, brl, Button, Card, confirmar, Erro, Field, Input, Modal, num, NumInput, Select, Stat, Tabela, Td, validar, Vazio } from '../ui/kit';
 
-export const RACAS = ['Nelore', 'Angus', 'Senepol', 'Brangus', 'Angus x Nelore', 'Cruzamento', 'Outra'];
+import { RACAS } from '../domain/importacao';
+export { RACAS };
+const ImportarAnimais = lazy(() => import('./ImportarAnimais').then((m) => ({ default: m.ImportarAnimais })));
 const POR_PAGINA = 25;
 
 export function Animais({ hoje }: { hoje: string }) {
-  const { dados: d } = useStore();
+  const { dados: d, pode } = useStore();
+  const [importando, setImportando] = useState(false);
   const [busca, setBusca] = useState('');
   const [loteF, setLoteF] = useState('');
   const [situacao, setSituacao] = useState<'ativo' | 'todos'>('ativo');
@@ -21,7 +25,7 @@ export function Animais({ hoje }: { hoje: string }) {
   const linhas = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return d.animais
-      .filter((a) => (situacao === 'todos' || a.situacao === 'ativo') && (!q || a.brinco.toLowerCase().includes(q) || a.rfid?.toLowerCase().includes(q)))
+      .filter((a) => (situacao === 'todos' || a.situacao === 'ativo') && (!q || a.brinco.toLowerCase().includes(q) || a.rfid?.toLowerCase().includes(q) || a.sisbov?.includes(q)))
       .map((a) => ({ a, loteId: alocacaoNaData(a.id, d.alocacoesAnimais, hoje)?.loteId }))
       .filter((x) => !loteF || x.loteId === loteF)
       .sort((x, y) => x.a.brinco.localeCompare(y.a.brinco, 'pt-BR', { numeric: true }));
@@ -42,9 +46,14 @@ export function Animais({ hoje }: { hoje: string }) {
 
       <ConsultaBrinco hoje={hoje} onRelatorio={setRelatorio} />
 
-      <Card title="Gestão animal individual" action={<Button onClick={() => setEditando('novo')}>+ Cadastrar animal</Button>}>
+      <Card title="Gestão animal individual" action={
+        <div className="flex flex-wrap justify-end gap-2">
+          {pode('lotes') && <Button variant="secundario" onClick={() => setImportando(true)}><FileSpreadsheet className="mr-1 inline h-4 w-4" />Importar planilha</Button>}
+          <Button onClick={() => setEditando('novo')}>+ Cadastrar animal</Button>
+        </div>
+      }>
         <div className="mb-3 grid grid-cols-2 gap-2 md:grid-cols-3">
-          <Input placeholder="Buscar brinco ou RFID…" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
+          <Input placeholder="Buscar brinco, chip ou SISBOV…" value={busca} onChange={(e) => { setBusca(e.target.value); setPagina(0); }} />
           <Select value={loteF} onChange={(e) => { setLoteF(e.target.value); setPagina(0); }}>
             <option value="">Todos os lotes</option>
             {d.lotes.filter((l) => !l.encerrado).map((l) => <option key={l.id} value={l.id}>{l.nome}</option>)}
@@ -87,6 +96,7 @@ export function Animais({ hoje }: { hoje: string }) {
 
       {relatorio && <RelatorioAnimal animal={relatorio} hoje={hoje} onClose={() => setRelatorio(null)} onEditar={() => { setEditando(relatorio); setRelatorio(null); }} />}
       {editando && <ModalAnimal animal={editando === 'novo' ? null : editando} hoje={hoje} onClose={() => setEditando(null)} />}
+      {importando && <Suspense fallback={null}><ImportarAnimais hoje={hoje} onClose={() => setImportando(false)} /></Suspense>}
     </div>
   );
 }
@@ -96,7 +106,7 @@ export function ConsultaBrinco({ hoje, onRelatorio }: { hoje: string; onRelatori
   const { dados: d } = useStore();
   const [q, setQ] = useState('');
   const termo = q.trim().toLowerCase();
-  const a = termo ? d.animais.find((x) => x.brinco.toLowerCase() === termo || x.rfid?.toLowerCase() === termo) : undefined;
+  const a = termo ? d.animais.find((x) => x.brinco.toLowerCase() === termo || x.rfid?.toLowerCase() === termo || x.sisbov === termo) : undefined;
   const al = a ? alocacaoNaData(a.id, d.alocacoesAnimais, hoje) : undefined;
   const lote = d.lotes.find((l) => l.id === al?.loteId);
   const pasto = lote ? d.pastos.find((p) => p.id === ocupacaoNaData(lote.id, d.ocupacoes, hoje)?.pastoId) : undefined;
@@ -110,7 +120,7 @@ export function ConsultaBrinco({ hoje, onRelatorio }: { hoje: string; onRelatori
         <p className="mt-2 text-sm text-stone-500">Nenhum animal com esse brinco/RFID.</p>
       ) : (
         <div className="mt-3 grid grid-cols-2 gap-3 text-sm md:grid-cols-5">
-          <Info k="Brinco" v={`${a.brinco}${a.rfid ? ` · ${a.rfid}` : ''}`} />
+          <Info k="Brinco" v={`${a.brinco}${a.rfid ? ` · chip ${a.rfid}` : ''}${a.sisbov && a.sisbov !== a.brinco ? ` · SISBOV ${a.sisbov}` : ''}`} />
           <Info k="Peso" v={`inicial ${num(a.pesoInicialKg)} · último ${num(ultimoPesoAnimal(a, d).peso)} kg`} />
           <Info k="Idade · categoria" v={`${idade === null ? '—' : `${idade} meses`} · ${categoriaAnimal(a.sexo, idade)}`} />
           <Info k="Localização atual" v={lote ? `${lote.nome}${pasto ? ` · ${pasto.nome}` : ''}` : a.situacao !== 'ativo' ? a.situacao : 'sem lote'} />
@@ -144,6 +154,7 @@ function RelatorioAnimal({ animal, hoje, onClose, onEditar }: { animal: Animal; 
         <Info k="Raça · sexo" v={`${animal.raca} · ${animal.sexo === 'M' ? 'Macho' : 'Fêmea'}`} />
         <Info k="Nascimento · idade" v={`${animal.nascimento ? animal.nascimento.split('-').reverse().join('/') : '—'} · ${idade === null ? '—' : `${idade} m`}`} />
         <Info k="Origem" v={animal.origem ?? '—'} />
+        {(animal.sisbov || animal.rfid) && <Info k="SISBOV · chip" v={`${animal.sisbov ?? '—'} · ${animal.rfid ?? '—'}`} />}
         <Info k="GMD individual" v={g === null ? '—' : `${num(g, 3)} kg/dia`} />
       </div>
 
@@ -201,10 +212,11 @@ export function ModalAnimal({ animal, hoje, onClose, loteInicial }: { animal: An
       [f.brinco.trim() !== '', 'Informe o número do brinco.'],
       [!d.animais.some((a) => a.id !== f.id && a.situacao === 'ativo' && a.brinco.trim().toLowerCase() === f.brinco.trim().toLowerCase()), 'Já existe um animal ativo com esse brinco.'],
       [!f.rfid?.trim() || !d.animais.some((a) => a.id !== f.id && a.rfid?.trim() === f.rfid?.trim()), 'Esse RFID já está em outro animal.'],
+      [!f.sisbov?.trim() || !d.animais.some((a) => a.id !== f.id && a.situacao === 'ativo' && a.sisbov?.trim() === f.sisbov?.trim()), 'Esse SISBOV já está em outro animal ativo.'],
       [f.pesoInicialKg > 0 && f.pesoInicialKg < 1500, 'Informe o peso inicial.'],
     ]);
     if (e) return setErro(e);
-    upsert('animais', { ...f, brinco: f.brinco.trim(), rfid: f.rfid?.trim() || undefined, origem: f.origem?.trim() || undefined });
+    upsert('animais', { ...f, brinco: f.brinco.trim(), rfid: f.rfid?.trim() || undefined, sisbov: f.sisbov?.trim() || undefined, origem: f.origem?.trim() || undefined });
     if (!animal && loteId) upsert('alocacoesAnimais', { id: novoId(), animalId: f.id, loteId, inicio: f.dataEntrada });
     onClose();
   };
@@ -213,7 +225,8 @@ export function ModalAnimal({ animal, hoje, onClose, loteInicial }: { animal: An
     <Modal open largo title={animal ? `Editar animal ${animal.brinco}` : 'Cadastrar novo animal'} onClose={onClose} footer={<><Button variant="secundario" onClick={onClose}>Cancelar</Button><Button onClick={salvar}>Salvar animal</Button></>}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Field label="Número do brinco"><Input value={f.brinco} onChange={(e) => set('brinco', e.target.value)} autoFocus /></Field>
-        <Field label="RFID / código alternativo">
+        <Field label="SISBOV"><Input value={f.sisbov ?? ''} onChange={(e) => set('sisbov', e.target.value)} inputMode="numeric" /></Field>
+        <Field label="Chip (RFID)">
           <div className="flex gap-1">
             <Input value={f.rfid ?? ''} onChange={(e) => set('rfid', e.target.value)} />
             <Button variant="secundario" title="Gerar código" onClick={() => set('rfid', `982${String(Date.now()).slice(-12)}`)}>Gerar</Button>
@@ -221,7 +234,7 @@ export function ModalAnimal({ animal, hoje, onClose, loteInicial }: { animal: An
         </Field>
         <Field label="Raça">
           <Select value={f.raca} onChange={(e) => set('raca', e.target.value)}>
-            {RACAS.map((r) => <option key={r}>{r}</option>)}
+            {(RACAS.includes(f.raca) ? RACAS : [f.raca, ...RACAS]).map((r) => <option key={r}>{r}</option>)}
           </Select>
         </Field>
         <Field label="Sexo">

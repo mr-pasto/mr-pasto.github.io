@@ -28,6 +28,7 @@ const Manejo = carregar(() => import('./features/Manejo'), 'Manejo');
 const Pastos = carregar(() => import('./features/Pastos'), 'Pastos');
 const Cocho = carregar(() => import('./features/Cocho'), 'Cocho');
 const Misturas = carregar(() => import('./features/Misturas'), 'Misturas');
+const Alimentos = carregar(() => import('./features/Misturas'), 'Alimentos');
 const Misturador = carregar(() => import('./features/Misturador'), 'Misturador');
 const Estoque = carregar(() => import('./features/Estoque'), 'Estoque');
 const Planejamento = carregar(() => import('./features/Planejamento'), 'Planejamento');
@@ -35,7 +36,7 @@ const Simulador = carregar(() => import('./features/Simulador'), 'Simulador');
 const Acesso = lazy(() => import('./features/Acesso').then((m) => ({ default: m.Acesso })).catch(recarregarAposAtualizacao));
 const DadosTab = lazy(() => import('./features/DadosTab').then((m) => ({ default: m.DadosTab })).catch(recarregarAposAtualizacao));
 
-export type Aba = 'painel' | 'lotes' | 'animais' | 'manejo' | 'pastos' | 'cocho' | 'misturas' | 'misturador' | 'estoque' | 'planejamento' | 'simulador' | 'dados' | 'acesso';
+export type Aba = 'painel' | 'lotes' | 'animais' | 'manejo' | 'pastos' | 'cocho' | 'alimentos' | 'misturas' | 'misturador' | 'estoque' | 'planejamento' | 'simulador' | 'dados' | 'acesso';
 
 /** `celular: true` = aparece na barra inferior; as demais ficam no menu "Mais". */
 const ABAS: { id: Aba; nome: string; icone: React.ComponentType<{ className?: string; strokeWidth?: number }>; grupo: string; celular?: boolean }[] = [
@@ -45,7 +46,8 @@ const ABAS: { id: Aba; nome: string; icone: React.ComponentType<{ className?: st
   { id: 'manejo', nome: 'Manejo e curral', icone: ICONES.manejo, grupo: 'Rebanho' },
   { id: 'pastos', nome: 'Pastos', icone: ICONES.pastos, grupo: 'Pastagem', celular: true },
   { id: 'cocho', nome: 'Salga', icone: ICONES.cocho, grupo: 'Pastagem', celular: true },
-  { id: 'misturas', nome: 'Misturas e alimentos', icone: ICONES.misturas, grupo: 'Nutrição' },
+  { id: 'alimentos', nome: 'Alimentos', icone: ICONES.alimentos, grupo: 'Nutrição' },
+  { id: 'misturas', nome: 'Misturas e estratégias', icone: ICONES.misturas, grupo: 'Nutrição' },
   { id: 'misturador', nome: 'Misturador', icone: ICONES.misturador, grupo: 'Nutrição' },
   { id: 'estoque', nome: 'Estoque', icone: ICONES.estoque, grupo: 'Nutrição' },
   { id: 'planejamento', nome: 'Calendário e planejamento', icone: ICONES.planejamento, grupo: 'Planejamento' },
@@ -140,6 +142,7 @@ export default function App() {
             {aba === 'manejo' && <Manejo hoje={hoje} />}
             {aba === 'pastos' && <Pastos hoje={hoje} />}
             {aba === 'cocho' && <Cocho hoje={hoje} />}
+            {aba === 'alimentos' && <Alimentos hoje={hoje} />}
             {aba === 'misturas' && <Misturas hoje={hoje} />}
             {aba === 'misturador' && <Misturador hoje={hoje} />}
             {aba === 'estoque' && <Estoque hoje={hoje} />}

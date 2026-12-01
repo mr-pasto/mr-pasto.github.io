@@ -15,6 +15,8 @@ schema separado (`mrpasto`), sem acesso aos dados dele.
 | `src/domain/` | cálculos zootécnicos e econômicos, com testes automáticos |
 | `public/config.js` | endereço e chave **pública** do banco |
 | `supabase/01_mr_pasto.sql` | tabelas, login, permissões e funções do banco (schema `mrpasto`) |
+| `supabase/02_anexos.sql` | anexos (nota fiscal das entradas de estoque), até 4 MB por arquivo e 300 MB por fazenda |
+| `public/modelo-importacao-animais.xlsx` | planilha-modelo da importação de animais (Gestão individual → Importar planilha) |
 | `src/store/remoto.ts` | conexão com o banco, sessão, cópia no aparelho e sincronização |
 | `public/sw.js` | funcionamento sem internet (só arquivos do app) |
 | `.github/workflows/publicar-app.yml` | roda os testes, gera o app e publica no GitHub Pages a cada alteração |
@@ -54,7 +56,7 @@ O plano gratuito do Supabase permite 2 projetos; o Mr. Pasto fica dentro do proj
 separado (`mrpasto`). O script **não altera nada do Mr. Control** (que usa o schema `public`).
 
 1. No Supabase do **Mr. Control**: **Integrations → Data API → Settings → Exposed schemas**: deixe `public` **e** `mrpasto`.
-2. **SQL Editor → New query**: cole todo o conteúdo de `supabase/01_mr_pasto.sql` e clique em **Run**.
+2. **SQL Editor → New query**: cole todo o conteúdo de `supabase/01_mr_pasto.sql` e clique em **Run**. Depois, numa nova query, faça o mesmo com `supabase/02_anexos.sql`.
    Deve aparecer "Mr. Pasto instalado no schema mrpasto".
 3. Numa nova query, troque nome, usuário e senha pelos seus e rode:
    ```sql
